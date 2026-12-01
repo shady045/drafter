@@ -9,4 +9,4 @@ sqlalchemy
 aiosqlite
 sse-starlette
 pyyaml
-llama-cpp-python>=0.2.0
+llama-cpp-python>=0.3.38
