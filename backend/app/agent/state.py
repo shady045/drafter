@@ -35,3 +35,6 @@ class DocumentGraphState(TypedDict):
 
     # Holds the latest drafted paragraph for manual staging approval
     staged_paragraph: Optional[str]
+
+    # Next action chosen by the Supervisor agent
+    next_action: Optional[str]

@@ -61,9 +61,9 @@ class InferenceEngine:
             with open(config_path, "r", encoding="utf-8") as f:
                 return yaml.safe_load(f) or {}
         return {
-            "default_model": {"context_window": 4096, "temperature": 0.7, "max_tokens": 512},
-            "architect_mode": {"temperature": 0.4, "max_tokens": 512},
-            "drafter_mode": {"temperature": 0.7, "max_tokens": 600},
+            "default_model": {"context_window": 4096, "temperature": 0.7, "max_tokens": 1024},
+            "architect_mode": {"temperature": 0.3, "max_tokens": 512},
+            "drafter_mode": {"temperature": 0.7, "max_tokens": 1024},
             "critic_mode": {"temperature": 0.2, "max_tokens": 256},
         }
 

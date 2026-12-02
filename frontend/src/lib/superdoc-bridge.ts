@@ -59,6 +59,13 @@ export function insertContentIntoDocument(
     hasDocApi: !!docApi,
   })
 
+  // Ensure editor has focus at the end before inserting
+  try {
+    if (typeof editor?.commands?.focus === 'function') {
+      editor.commands.focus('end')
+    }
+  } catch (err) {}
+
   // Strategy 1: SuperDoc 2 Document API (Native OOXML document insertion)
   if (docApi && typeof docApi.insert === 'function') {
     try {
@@ -68,7 +75,10 @@ export function insertContentIntoDocument(
         type: contentType,
       })
       console.log('[SuperDoc Bridge] Strategy 1 (docApi.insert) receipt:', receipt)
-      return true
+      if (receipt && receipt !== false && receipt?.success !== false) {
+        return true
+      }
+      console.warn('[SuperDoc Bridge] Strategy 1 did not confirm insertion, falling back...')
     } catch (err) {
       console.warn('[SuperDoc Bridge] docApi.insert error, falling back:', err)
     }
@@ -78,14 +88,14 @@ export function insertContentIntoDocument(
   if (editor) {
     try {
       if (typeof editor.commands?.insertContent === 'function') {
-        editor.commands.insertContent(text)
-        console.log('[SuperDoc Bridge] Strategy 2 (commands.insertContent) executed')
-        return true
+        const ok = editor.commands.insertContent(text)
+        console.log('[SuperDoc Bridge] Strategy 2 (commands.insertContent) executed:', ok)
+        if (ok !== false) return true
       }
       if (typeof editor.commands?.insertText === 'function') {
-        editor.commands.insertText(text)
-        console.log('[SuperDoc Bridge] Strategy 2 (commands.insertText) executed')
-        return true
+        const ok = editor.commands.insertText(text)
+        console.log('[SuperDoc Bridge] Strategy 2 (commands.insertText) executed:', ok)
+        if (ok !== false) return true
       }
       if (typeof editor.insertText === 'function') {
         editor.insertText(text)

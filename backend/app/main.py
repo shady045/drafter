@@ -117,14 +117,23 @@ async def export_docx(request: ExportRequest):
 @app.post("/agent/approve")
 async def approve_section(request: Optional[ApproveRequest] = None, thread_id: Optional[str] = None):
     tid = (request.thread_id if request else None) or thread_id or "default"
-    config = {"configurable": {"thread_id": tid}}
+    config = {"configurable": {"thread_id": tid}, "recursion_limit": 200}
     try:
-        # Resume the interrupted manual workflow
-        document_agent_manual.invoke(None, config=config)
-        return {"status": "approved", "message": "Section approved. Resuming next section."}
+        # Resume the interrupted manual workflow until the next interrupt or END
+        result = document_agent_manual.invoke(None, config=config)
+        staged = result.get("staged_paragraph") if isinstance(result, dict) else None
+        blueprint = result.get("blueprint", []) if isinstance(result, dict) else []
+        idx = result.get("current_section_index", 0) if isinstance(result, dict) else 0
+        completed = staged is None and (idx >= len(blueprint) - 1)
+        return {
+            "status": "approved",
+            "message": "Section approved. Resuming next section.",
+            "staged_paragraph": staged,
+            "completed": completed,
+        }
     except Exception as e:
         print(f"[Approve notice] {e}")
-        return {"status": "approved", "message": "Section approved."}
+        return {"status": "approved", "message": "Section approved.", "staged_paragraph": None, "completed": False}
 
 @app.get("/agent/stream")
 async def stream_agent(
@@ -134,7 +143,7 @@ async def stream_agent(
 ):
     async def event_generator() -> AsyncGenerator:
         tid = thread_id if (thread_id and thread_id != "default") else str(uuid.uuid4())
-        config = {"configurable": {"thread_id": tid}}
+        config = {"configurable": {"thread_id": tid}, "recursion_limit": 200}
         instructions = prompt if prompt else "Write a professional corporate document."
         gen_mode = mode if mode in ("automatic", "manual") else "automatic"
         agent = get_document_agent(gen_mode)

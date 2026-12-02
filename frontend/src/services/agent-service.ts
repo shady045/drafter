@@ -162,11 +162,25 @@ export async function submitSurgicalEdit(req: SurgicalEditRequest): Promise<Surg
   }
 }
 
-export async function approveCurrentSection(threadId: string = 'default'): Promise<boolean> {
+export interface ApproveSectionResponse {
+  ok: boolean
+  stagedParagraph: string | null
+  completed: boolean
+}
+
+export async function approveCurrentSection(threadId: string = 'default'): Promise<ApproveSectionResponse> {
   const response = await fetch(`${API_BASE_URL}/agent/approve`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ thread_id: threadId }),
   })
-  return response.ok
+  if (!response.ok) {
+    return { ok: false, stagedParagraph: null, completed: false }
+  }
+  const data = await response.json()
+  return {
+    ok: true,
+    stagedParagraph: data.staged_paragraph ?? null,
+    completed: Boolean(data.completed),
+  }
 }

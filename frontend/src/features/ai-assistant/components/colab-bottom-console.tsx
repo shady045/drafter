@@ -157,8 +157,8 @@ export function ColabBottomConsole() {
   const handleApproveGate = async () => {
     try {
       addReasoningLog('[Approval] Section approved by user. Proceeding...')
-      const ok = await approveCurrentSection(currentThreadId ?? 'default')
-      if (ok) {
+      const res = await approveCurrentSection(currentThreadId ?? 'default')
+      if (res.ok) {
         setShowApprovalGate(false)
         setStatusMessage('Section approved. Resuming...')
       }
@@ -169,14 +169,27 @@ export function ColabBottomConsole() {
 
   const handleApproveStagedParagraph = async () => {
     if (!stagedParagraph) return
+    const tid = currentThreadId ?? 'default'
     insertContentIntoDocument(stagedParagraph.content)
     addReasoningLog('[Manual] ✓ Approved and pasted to canvas.')
     clearStagedParagraph()
-    setStatusMessage('Section approved. Drafting next...')
+    setIsDrafting(true)
+    setStatusMessage('Drafting next section...')
     try {
-      await approveCurrentSection(currentThreadId ?? 'default')
+      const res = await approveCurrentSection(tid)
+      setIsDrafting(false)
+      if (res.stagedParagraph) {
+        addReasoningLog('[Manual Gate] 🛡️ Next section draft ready for review.')
+        setStatusMessage('Awaiting your approval...')
+        setStagedParagraph({ title: '', content: res.stagedParagraph, threadId: tid })
+      } else {
+        setStatusMessage('Draft Completed ✓')
+        addReasoningLog('[Complete] All sections drafted and approved.')
+      }
     } catch (e) {
       console.error('Resume failed:', e)
+      setIsDrafting(false)
+      setStatusMessage('Error resuming draft')
     }
   }
 
